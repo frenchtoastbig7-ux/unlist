@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The unlist mark: two lines of text and one redaction bar between them, inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.62"
+        android:pathData="M38.25,39.15 H69.75 A2.475,2.475 0 0 1 72.225,41.625 V41.625 A2.475,2.475 0 0 1 69.75,44.1 H38.25 A2.475,2.475 0 0 1 35.775,41.625 V41.625 A2.475,2.475 0 0 1 38.25,39.15 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.62"
+        android:pathData="M38.25,66.15 H58.5 A2.475,2.475 0 0 1 60.975,68.625 V68.625 A2.475,2.475 0 0 1 58.5,71.1 H38.25 A2.475,2.475 0 0 1 35.775,68.625 V68.625 A2.475,2.475 0 0 1 38.25,66.15 Z" />
+    <path android:fillColor="#FF0A1214"
+        android:pathData="M39.15,49.5 H68.85 A3.15,3.15 0 0 1 72,52.65 V57.6 A3.15,3.15 0 0 1 68.85,60.75 H39.15 A3.15,3.15 0 0 1 36,57.6 V52.65 A3.15,3.15 0 0 1 39.15,49.5 Z" />
+</vector>

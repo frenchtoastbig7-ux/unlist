@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The unlist mark as a rounded tile, on its 32-unit grid. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="32dp" android:height="32dp" android:viewportWidth="32" android:viewportHeight="32">
+    <path android:pathData="M7.184,0 H24.816 A7.184,7.184 0 0 1 32,7.184 V24.816 A7.184,7.184 0 0 1 24.816,32 H7.184 A7.184,7.184 0 0 1 0,24.816 V7.184 A7.184,7.184 0 0 1 7.184,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="32" android:endY="32"
+                android:startColor="#FF66D9E8" android:endColor="#FF0B7285" />
+        </aapt:attr>
+    </path>
+    <path android:pathData="M7.184,0 H24.816 A7.184,7.184 0 0 1 32,7.184 V24.816 A7.184,7.184 0 0 1 24.816,32 H7.184 A7.184,7.184 0 0 1 0,24.816 V7.184 A7.184,7.184 0 0 1 7.184,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="16"
+                android:startColor="#1AFFFFFF" android:endColor="#00FFFFFF" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.62"
+        android:pathData="M9,9.4 H23 A1.1,1.1 0 0 1 24.1,10.5 V10.5 A1.1,1.1 0 0 1 23,11.6 H9 A1.1,1.1 0 0 1 7.9,10.5 V10.5 A1.1,1.1 0 0 1 9,9.4 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillAlpha="0.62"
+        android:pathData="M9,21.4 H18 A1.1,1.1 0 0 1 19.1,22.5 V22.5 A1.1,1.1 0 0 1 18,23.6 H9 A1.1,1.1 0 0 1 7.9,22.5 V22.5 A1.1,1.1 0 0 1 9,21.4 Z" />
+    <path android:fillColor="#FF0A1214"
+        android:pathData="M9.4,14 H22.6 A1.4,1.4 0 0 1 24,15.4 V17.6 A1.4,1.4 0 0 1 22.6,19 H9.4 A1.4,1.4 0 0 1 8,17.6 V15.4 A1.4,1.4 0 0 1 9.4,14 Z" />
+</vector>

@@ -109,6 +109,10 @@ check, and web forms that open a browser window there. It works while unlist is 
 that computer. How this is kept safe is in [SECURITY.md](SECURITY.md); what the companion
 apps use is in [docs/companion-api.md](docs/companion-api.md).
 
+There is an Android app for the same link in [android/](android/README.md): a summary screen,
+the dashboard, and optional alerts when something needs your review. It is built from source
+for now and has been tested on an emulator, not yet on a phone over Tailscale.
+
 ## Connect it to the Claude desktop app
 
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json` (adjust the two
