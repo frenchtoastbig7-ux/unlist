@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block body %}
+<div class="eyebrow">Watch</div>
 <h1>Monitor</h1>
+<p class="lede">Rescans, deadline checks and follow-ups on a schedule, so removed listings stay removed.</p>
 <form method="post" action="/monitor/run" class="row">
   <label>force<select name="force"><option value="0">only what is due</option><option value="1">everything</option></select></label>
   <label>only (comma-separated)<input name="only" placeholder="{{ names|join(', ') }}" style="min-width:320px"></label>
   <label>browser<select name="use_browser"><option value="1">yes</option><option value="0">HTTP only</option></select></label>
   <button>Run</button>
 </form>
-<table><tr><th>job</th><th>every</th><th>last run</th><th>next</th><th>last result</th><th>what</th></tr>
+<div class="tablewrap"><table><tr><th>job</th><th>every</th><th>last run</th><th>next</th><th>last result</th><th>what</th></tr>
 {% for j in jobs %}<tr><td>{{ j[0] }}</td><td>{{ j[1] }}</td><td>{{ j[2] }}</td><td>{{ j[3] }}</td><td>{{ j[4] }}</td><td class="muted">{{ j[5] }}</td></tr>{% endfor %}
-</table>
+</table></div>
 <form method="post" action="/monitor/interval" class="row">
   <label>job<select name="job">{% for n in names %}<option>{{ n }}</option>{% endfor %}</select></label>
   <label>interval<input name="interval" placeholder="7d, 12h"></label>

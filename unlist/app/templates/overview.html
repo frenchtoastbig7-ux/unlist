@@ -1,44 +1,79 @@
 {% extends "base.html" %}
+{% from "_ui.html" import icon, ring %}
+{% macro stat(n, label, href, tone='') -%}
+<a class="stat {{ 'zero' if not n else tone }}" href="{{ href }}"><span class="n">{{ n }}</span><span class="l">{{ label }}</span></a>
+{%- endmacro %}
 {% block body %}
-<h1>Overview</h1>
-<div class="cards">
-  <div class="card"><div class="n">{{ counts.breach_hits }}</div><div class="l">breach hits</div></div>
-  <div class="card"><div class="n">{{ counts.candidates }}</div><div class="l">candidate listings to review</div></div>
-  <div class="card"><div class="n">{{ counts.exposures }}</div><div class="l">accounts and mentions to review</div></div>
-  <div class="card"><div class="n">{{ counts.confirmed }}</div><div class="l">confirmed or requested</div></div>
-  <div class="card"><div class="n">{{ counts.removed }}</div><div class="l">verified removed</div></div>
-  <div class="card"><div class="n">{{ counts.reappeared }}</div><div class="l">reappeared</div></div>
-  <div class="card"><div class="n">{{ counts.drafted }}</div><div class="l">drafts awaiting approval</div></div>
-  <div class="card"><div class="n">{{ counts.open }}</div><div class="l">open requests</div></div>
-  <div class="card"><div class="n">{{ counts.overdue }}</div><div class="l">overdue</div></div>
-</div>
+<div class="eyebrow">Overview</div>
+<h1>Where your data is exposed</h1>
+<p class="lede">What the scans found, what is being removed, and what has come back. Every listing and account stays a candidate until you confirm it is yours.</p>
 
-<h2>Subjects</h2>
-<table>
-<tr><th>id</th><th>label</th><th>score</th><th>kind</th><th>residency</th><th>identifiers</th><th>consent</th><th></th></tr>
+{% if subjects %}
+<div class="subjects">
 {% for s, consent, score, label in subjects %}
-<tr><td><a href="/subjects/{{ s.id }}">{{ s.id }}</a></td><td>{{ s.label }}</td><td><span class="score {{ label }}">{{ score }}</span> <span class="muted">{{ label }}</span></td><td>{{ s.kind }}</td><td>{{ s.residency_state or s.residency_country }}</td><td>{{ s.identifiers|length }}</td>
-<td>{% if consent == 'none' %}<span class="tag reappeared">none</span>{% elif consent.startswith(('EXPIRED', 'NOT YET')) %}<span class="tag reappeared">{{ consent }}</span>{% else %}<span class="tag removed">{{ consent }}</span>{% endif %}</td>
-<td><a href="/subjects/{{ s.id }}/report">report</a></td></tr>
-{% else %}
-<tr><td colspan="8" class="muted">No subjects yet.</td></tr>
+  <div class="card subject">
+    {{ ring(score, label) }}
+    <div style="min-width:0">
+      <h3><a href="/subjects/{{ s.id }}" class="pii">{{ s.label }}</a></h3>
+      <div class="chips">
+        <span class="chip mono">{{ s.id }}</span>
+        <span class="chip">{{ s.kind }}</span>
+        <span class="chip">{{ s.residency_state or s.residency_country }}</span>
+        <span class="chip"><b>{{ s.identifiers|length }}</b> identifiers</span>
+        {% if consent == 'none' %}<span class="tag reappeared">no consent</span>{% elif consent.startswith(('EXPIRED', 'NOT YET')) %}<span class="tag reappeared">{{ consent }}</span>{% else %}<span class="tag removed">consent {{ consent }}</span>{% endif %}
+      </div>
+      <div class="actions">
+        <a href="/subjects/{{ s.id }}"><button class="small">Open</button></a>
+        <a href="/subjects/{{ s.id }}/report"><button class="small quiet">Exposure report</button></a>
+      </div>
+    </div>
+  </div>
 {% endfor %}
-</table>
-<p><a href="/subjects/new"><button>Add a subject</button></a></p>
+</div>
+<p><a href="/subjects/new"><button class="quiet">{{ icon('plus') }}Add a household member</button></a></p>
+{% else %}
+<div class="card empty">
+  {{ icon('shield') }}
+  <h3>Start with yourself</h3>
+  <p class="muted">Add your name, emails, phone numbers and addresses. Scans look only for what you add.</p>
+  <p><a href="/subjects/new"><button>{{ icon('plus') }}Add a subject</button></a></p>
+</div>
+{% endif %}
+
+<div class="statgroups">
+  <div class="card statgroup found">
+    <h3><i></i>Found</h3>
+    {{ stat(counts.breach_hits, 'breach hits', ('/subjects/' ~ subjects[0][0].id) if subjects else '/', 'hot') }}
+    {{ stat(counts.candidates, 'candidate listings to review', '/findings?status=candidate', 'warm') }}
+    {{ stat(counts.exposures, 'accounts and mentions to review', '/exposures?status=candidate', 'warm') }}
+  </div>
+  <div class="card statgroup progress">
+    <h3><i></i>Being removed</h3>
+    {{ stat(counts.confirmed, 'confirmed or requested', '/findings?status=confirmed') }}
+    {{ stat(counts.drafted, 'drafts awaiting approval', '/requests?state=drafted', 'warm') }}
+    {{ stat(counts.open, 'open requests', '/requests') }}
+  </div>
+  <div class="card statgroup cleared">
+    <h3><i></i>Outcome</h3>
+    {{ stat(counts.removed, 'verified removed', '/findings?status=removed', 'good') }}
+    {{ stat(counts.reappeared, 'reappeared', '/findings?status=reappeared', 'hot') }}
+    {{ stat(counts.overdue, 'overdue', '/requests?state=overdue', 'hot') }}
+  </div>
+</div>
 
 <div class="grid2">
 <div>
-<h2>Recent jobs</h2>
-<table><tr><th>id</th><th>job</th><th>status</th><th>result</th></tr>
-{% for j in jobs %}<tr><td><a href="/jobs/{{ j.id }}">{{ j.id }}</a></td><td>{{ j.name }}</td><td><span class="tag {{ j.status }}">{{ j.status }}</span></td><td>{{ (j.result or '')[:80] }}</td></tr>{% else %}<tr><td colspan="4" class="muted">none</td></tr>{% endfor %}
-</table>
+<h2>Recent jobs <a class="muted small" href="/jobs">all</a></h2>
+<div class="tablewrap"><table><tr><th>job</th><th>status</th><th>result</th></tr>
+{% for j in jobs %}<tr><td><a href="/jobs/{{ j.id }}">{{ j.name }}</a></td><td><span class="tag {{ j.status }}">{{ j.status }}</span></td><td class="muted">{{ (j.result or '')|truncate(70) }}</td></tr>{% else %}<tr><td colspan="3" class="muted">none</td></tr>{% endfor %}
+</table></div>
 </div>
 <div>
-<h2>Recent audit entries</h2>
-<table><tr><th>when</th><th>event</th><th>detail</th></tr>
-{% for e in audit %}<tr><td>{{ e.ts[:16] }}</td><td>{{ e.event }}</td><td class="muted">{{ e.data|tojson|truncate(90) }}</td></tr>{% else %}<tr><td colspan="3" class="muted">nothing yet</td></tr>{% endfor %}
-</table>
+<h2>Recent activity <a class="muted small" href="/audit">audit log</a></h2>
+<div class="tablewrap"><table><tr><th>when</th><th>event</th><th>detail</th></tr>
+{% for e in audit %}<tr><td class="mono small">{{ e.ts[:16]|replace('T', ' ') }}</td><td>{{ e.event }}</td><td class="muted small pii">{{ e.data|tojson|truncate(70) }}</td></tr>{% else %}<tr><td colspan="3" class="muted">nothing yet</td></tr>{% endfor %}
+</table></div>
 </div>
 </div>
-<p class="muted">Data directory {{ data_dir }} · catalog {{ catalog_size }} brokers</p>
+<div class="footnote"><span>{{ icon('lock') }}<span class="mono pii">{{ data_dir }}</span></span><span>{{ icon('catalog') }}{{ catalog_size }} brokers in the catalog</span></div>
 {% endblock %}

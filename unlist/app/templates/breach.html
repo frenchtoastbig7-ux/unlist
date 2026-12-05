@@ -9,18 +9,18 @@
 <div class="grid2">
 <div>
 <h2>What was exposed</h2>
-<table class="kv">
-<tr><th>Your identifiers in it</th><td>{{ g.identifiers|join(', ') }}</td></tr>
+<div class="tablewrap"><table class="kv">
+<tr><th>Your identifiers in it</th><td class="pii">{{ g.identifiers|join(', ') }}</td></tr>
 {% for source, classes in g.classes_by_source %}
 <tr><th>Data in this breach<br><span class="muted">per {{ source }}</span></th><td>{% for c in classes %}<span class="tag">{{ c }}</span> {% endfor %}</td></tr>
 {% endfor %}
 {% for ident, fields in g.identifier_fields %}
-<tr><th>LeakCheck fields<br><span class="muted">for {{ ident }}</span></th><td>{% for f in fields %}<span class="tag">{{ f }}</span> {% endfor %}
+<tr><th>LeakCheck fields<br><span class="muted pii">for {{ ident }}</span></th><td>{% for f in fields %}<span class="tag">{{ f }}</span> {% endfor %}
 <div class="muted">LeakCheck lists these across all of its sources for this identifier. It does not say which breach held which field{% if g.classes %}, so the rows above are the better guide for this one{% endif %}.</div></td></tr>
 {% endfor %}
 {% if not g.classes_by_source and not g.identifier_fields %}<tr><th>Data</th><td class="muted">The source did not say what was exposed.</td></tr>{% endif %}
 {% for label, value in g.facts %}<tr><th>{{ label }}</th><td>{{ value }}</td></tr>{% endfor %}
-</table>
+</table></div>
 <p class="muted">These sources report the kinds of data a breach held, not the values themselves, and unlist never stores leaked values.</p>
 </div>
 
@@ -49,9 +49,9 @@
 <h2>Evidence</h2>
 {% if g.evidence %}
 <p class="muted">The answer each source gave for your identifier, stored unchanged when it was fetched.</p>
-<table><tr><th>source</th><th>identifier</th><th>fetched</th><th>stored answer</th><th>sha256</th></tr>
+<div class="tablewrap"><table><tr><th>source</th><th>identifier</th><th>fetched</th><th>stored answer</th><th>sha256</th></tr>
 {% for e in g.evidence %}{% set cap = caps.get(e.capture_id) %}
-<tr><td>{{ e.source }}</td><td>{{ e.identifier }}</td><td>{{ cap.captured_at[:16] if cap else '' }}</td><td>{% if cap %}<a href="/evidence/{{ cap.id }}/raw" target="_blank">capture {{ cap.id }}</a>{% else %}<span class="muted">missing</span>{% endif %}</td><td class="muted">{{ cap.sha256[:16] if cap else '' }}…</td></tr>
-{% endfor %}</table>
+<tr><td>{{ e.source }}</td><td class="pii">{{ e.identifier }}</td><td>{{ cap.captured_at[:16] if cap else '' }}</td><td>{% if cap %}<a href="/evidence/{{ cap.id }}/raw" target="_blank">capture {{ cap.id }}</a>{% else %}<span class="muted">missing</span>{% endif %}</td><td class="muted">{{ cap.sha256[:16] if cap else '' }}…</td></tr>
+{% endfor %}</table></div>
 {% else %}<p class="muted">No stored answer is linked to this hit.</p>{% endif %}
 {% endblock %}

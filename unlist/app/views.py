@@ -63,8 +63,29 @@ def conn() -> sqlite3.Connection:
     return open_db()
 
 
+def _nav_counts() -> dict[str, int]:
+    """What waits for review, for the sidebar. A broken or missing database shows none."""
+    queries = {
+        "candidates": "SELECT COUNT(*) FROM findings WHERE status='candidate'",
+        "exposures": "SELECT COUNT(*) FROM exposures WHERE status='candidate'",
+        "drafted": "SELECT COUNT(*) FROM requests WHERE state='drafted'",
+    }
+    out = {}
+    try:
+        c = conn()
+        try:
+            for key, sql in queries.items():
+                out[key] = int(c.execute(sql).fetchone()[0])
+        finally:
+            c.close()
+    except sqlite3.Error:
+        return {}
+    return out
+
+
 def render(request: Request, name: str, **ctx) -> HTMLResponse:
     ctx.setdefault("msg", request.query_params.get("msg", ""))
+    ctx.setdefault("nav", _nav_counts())
     return TEMPLATES.TemplateResponse(request, name, ctx)
 
 

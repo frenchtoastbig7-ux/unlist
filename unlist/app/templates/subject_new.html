@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>New subject</h1>
+<div class="eyebrow">Subject</div>
+<h1>Add a subject</h1>
+<p class="lede">A subject is a person whose data you look for: you, or a household member who agreed to it.</p>
 <form method="post" action="/subjects" class="row">
   <label>id (slug)<input name="id" required placeholder="me"></label>
   <label>label<input name="label" required placeholder="Jane Doe"></label>

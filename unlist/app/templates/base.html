@@ -1,29 +1,58 @@
-<!doctype html>
+{% from "_ui.html" import icon, mark %}<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>{% block title %}unlist{% endblock %}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236d5ef5'/%3E%3Cpath d='M9 10.5h14M9 22.5h9' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' opacity='.6'/%3E%3Crect x='8' y='14' width='16' height='5' rx='1.4' fill='%230b0a1a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css?v={{ css_v }}">
+<script>try { if (localStorage.getItem("unlist.screen") === "1") document.documentElement.classList.add("screen"); } catch (e) {}</script>
 {% block head %}{% endblock %}
 </head>
 <body>
-<header>
-  <span class="brand">unlist</span>
-  <a href="/">Overview</a>
-  <a href="/findings">Findings</a>
-  <a href="/exposures">Exposures</a>
-  <a href="/requests">Requests</a>
-  <a href="/inbox">Inbox</a>
-  <a href="/monitor">Monitor</a>
-  <a href="/catalog">Catalog</a>
-  <a href="/jobs">Jobs</a>
-  <a href="/audit">Audit</a>
-  <span class="muted" style="margin-left:auto">local only · v{{ version }}</span>
-</header>
+{% set path = request.url.path %}
+{% macro navlink(href, label, name, count=0, also=()) -%}
+{%- set active = path == href or (href != '/' and path.startswith(href)) or path.startswith(also) -%}
+<a href="{{ href }}" class="{{ 'active' if active else '' }}"{% if active %} aria-current="page"{% endif %}>{{ icon(name) }}<span>{{ label }}</span>{% if count %}<span class="count" title="{{ count }} to review">{{ count }}</span>{% endif %}</a>
+{%- endmacro %}
+<aside class="side">
+  <a class="brand" href="/" aria-label="unlist overview">{{ mark() }}<span><b>unlist</b><small>exposure monitor</small></span></a>
+  <nav aria-label="Main">
+    <div class="navlabel">Exposure</div>
+    {{ navlink('/', 'Overview', 'overview', also=('/subjects', '/breaches')) }}
+    {{ navlink('/findings', 'Listings', 'findings', nav.candidates) }}
+    {{ navlink('/exposures', 'Accounts & mentions', 'exposures', nav.exposures) }}
+    <div class="navlabel">Removal</div>
+    {{ navlink('/requests', 'Requests', 'requests', nav.drafted) }}
+    {{ navlink('/inbox', 'Inbox', 'inbox') }}
+    <div class="navlabel">Watch</div>
+    {{ navlink('/monitor', 'Monitor', 'monitor', also=('/reports',)) }}
+    {{ navlink('/jobs', 'Jobs', 'jobs') }}
+    {{ navlink('/audit', 'Audit log', 'audit') }}
+    <div class="navlabel">Reference</div>
+    {{ navlink('/catalog', 'Broker catalog', 'catalog') }}
+  </nav>
+  <div class="side-foot">
+    <button type="button" class="screen-toggle" id="screen-toggle" aria-pressed="false" title="Blur names, emails, phone numbers and addresses; hover to read one">{{ icon('eyeoff') }}<span class="label">Privacy screen</span><span class="sw"></span></button>
+    <div class="localbadge">{{ icon('lock') }}<span>Local only. Your data is stored on this machine. v{{ version }}</span></div>
+  </div>
+</aside>
 <main>
-{% if msg %}<div class="msg">{{ msg }}</div>{% endif %}
+{% if msg %}<div class="msg" role="status">{{ msg }}</div>{% endif %}
 {% block body %}{% endblock %}
 </main>
+<script>
+(function () {
+  var root = document.documentElement, btn = document.getElementById("screen-toggle");
+  function sync() { btn.setAttribute("aria-pressed", root.classList.contains("screen") ? "true" : "false"); }
+  btn.addEventListener("click", function () {
+    var on = root.classList.toggle("screen");
+    try { localStorage.setItem("unlist.screen", on ? "1" : "0"); } catch (e) {}
+    sync();
+  });
+  sync();
+})();
+</script>
 </body>
 </html>

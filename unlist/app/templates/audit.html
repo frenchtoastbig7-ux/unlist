@@ -1,8 +1,10 @@
 {% extends "base.html" %}
 {% block body %}
+<div class="eyebrow">Watch</div>
 <h1>Audit log</h1>
+<p class="lede">Every scan, change and request, in a hash chain. Editing any past entry breaks the chain.</p>
 <p>{% if ok %}<span class="tag removed">chain intact</span>{% else %}<span class="tag reappeared">CHAIN BROKEN</span>{% endif %} {{ detail }}</p>
-<table><tr><th>when</th><th>event</th><th>actor</th><th>data</th></tr>
-{% for e in entries %}<tr><td>{{ e.ts[:19] }}</td><td>{{ e.event }}</td><td>{{ e.actor }}</td><td class="muted">{{ json.dumps(e.data)|truncate(140) }}</td></tr>{% endfor %}
-</table>
+<div class="tablewrap"><table><tr><th>when</th><th>event</th><th>actor</th><th>data</th></tr>
+{% for e in entries %}<tr><td class="mono small">{{ e.ts[:19]|replace('T', ' ') }}</td><td>{{ e.event }}</td><td>{{ e.actor }}</td><td class="muted pii">{{ json.dumps(e.data)|truncate(140) }}</td></tr>{% endfor %}
+</table></div>
 {% endblock %}
