@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon %}
+{% block title %}Settings · unlist{% endblock %}
+{% block body %}
+<div class="eyebrow">Reference</div>
+<h1>Settings</h1>
+<p class="lede">The mailbox removal requests are sent from, and the optional keys that widen a scan. They are saved on this machine and go nowhere except the service each one belongs to.</p>
+
+<form method="post" action="/settings" autocomplete="off">
+{% for key, title, intro, states in groups %}
+<section class="card panel settings" id="{{ key }}">
+  <h2>{{ icon({'mailbox': 'mail', 'breaches': 'key', 'mentions': 'search', 'sending': 'requests', 'remote': 'globe'}[key]) }}{{ title }}</h2>
+  <p class="muted">{{ intro }}</p>
+  <div class="fields">
+  {% for st in states %}{% set f = st.field %}
+    <label class="field{{ ' secret' if f.secret }}">
+      <span class="name">{{ f.label }}
+        {% if st.overridden %}<span class="tag requested" title="{{ f.name }} is set in the environment or a .env file, which takes priority over this page">set outside the app</span>
+        {% elif f.secret %}<span class="tag {{ 'removed' if st.is_set else '' }}">{{ 'saved' if st.is_set else 'not set' }}</span>{% endif %}
+      </span>
+      {% if f.secret %}
+      <input type="password" name="{{ f.name }}" value="" autocomplete="new-password" spellcheck="false"{% if st.overridden %} disabled{% endif %} placeholder="{{ 'leave blank to keep the saved one' if st.is_set else '' }}">
+      {% else %}
+      <input type="{{ 'number' if f.kind == 'number' else 'text' }}" name="{{ f.name }}" value="{{ st.value }}" class="pii" autocomplete="off" spellcheck="false"{% if f.kind == 'email' %} inputmode="email"{% endif %}{% if st.overridden %} disabled{% endif %} placeholder="{{ f.placeholder }}">
+      {% endif %}
+      {% if f.help %}<span class="help">{{ f.help }}</span>{% endif %}
+      {% if f.secret and st.is_set and not st.overridden %}<span class="forget"><input type="checkbox" name="clear" value="{{ f.name }}"> remove the saved one</span>{% endif %}
+    </label>
+  {% endfor %}
+  </div>
+</section>
+{% endfor %}
+<p><button>{{ icon('check') }}Save settings</button></p>
+</form>
+
+<section class="card panel settings" id="devices">
+  <h2>{{ icon('lock') }}Paired devices</h2>
+  {% if not remote.hosts %}
+  <p class="muted">Remote access is off. This unlist answers only on this computer.</p>
+  <details><summary class="small">How to reach it from your phone or another computer</summary>
+  <ol class="steps">
+    <li>Install <a href="https://tailscale.com/download" target="_blank" rel="noreferrer noopener">Tailscale ↗</a> on this computer and on the other device, signed in to the same account. It makes a private, encrypted link between your own devices.</li>
+    <li>Enter this computer's Tailscale name (it ends in <code>.ts.net</code>) under <a href="#remote">Remote access</a> above and save.</li>
+    <li>Come back here for the one command that connects the two, then pair each device with a code.</li>
+  </ol></details>
+  {% else %}
+  <p class="muted">Remote access is {% if remote.listening %}<span class="tag removed">on</span>{% else %}<span class="tag reappeared">not running</span>{% endif %} for <span class="mono pii">{{ remote.hosts|join(', ') }}</span>.{% if remote.error %} It could not start: {{ remote.error }}.{% endif %} Only devices listed here can open it, and they cannot open Settings.</p>
+  <p class="muted small">Once, in Terminal, so Tailscale carries the private address to this app:</p>
+  <pre class="pii">{{ remote.serve_command }}</pre>
+  {% if pairing_code %}
+  <div class="paircode" role="status">
+    <span class="small muted">On the other device, open <span class="mono pii">https://{{ remote.hosts[0] }}</span> and enter</span>
+    <b class="mono">{{ pairing_code }}</b>
+    <span class="small muted">Works once, for {{ remote.code_minutes }} minutes. It will not be shown again.</span>
+  </div>
+  {% endif %}
+  <div class="tablewrap"><table><tr><th>device</th><th>paired</th><th>last seen</th><th></th></tr>
+  {% for d in remote.devices %}<tr><td class="pii">{{ d.name }}</td><td class="mono small">{{ d.created_at[:10] }}</td><td class="mono small">{{ (d.last_seen or 'never')[:16]|replace('T', ' ') }}</td><td><form class="inline" method="post" action="/devices/{{ d.id }}/remove"><button class="small quiet">remove</button></form></td></tr>
+  {% else %}<tr><td colspan="4" class="muted">No devices paired yet.</td></tr>{% endfor %}
+  </table></div>
+  <form method="post" action="/devices/pair" class="inline"><button class="quiet">{{ icon('plus') }}Pair a device</button></form>
+  {% endif %}
+</section>
+
+<section class="card panel settings" id="checks">
+  <h2>{{ icon('monitor') }}Check the connection</h2>
+  <p class="muted">Each check signs in with the saved settings and leaves. No message is sent and nothing in the mailbox is changed. Save first. The browser check starts Chrome (or Edge) out of sight and closes it; the people-search scan and web forms need one.</p>
+  <div class="checks">
+    <form method="post" action="/settings/test/smtp" class="inline"><button class="quiet">Test sending</button></form>
+    <form method="post" action="/settings/test/imap" class="inline"><button class="quiet">Test reading replies</button></form>
+    <form method="post" action="/settings/test/hibp" class="inline"><button class="quiet">Test the Have I Been Pwned key</button></form>
+    <form method="post" action="/settings/test/browser" class="inline"><button class="quiet">Test the browser</button></form>
+  </div>
+</section>
+
+<div class="footnote"><span>{{ icon('lock') }}Saved in <span class="mono pii">{{ settings_file }}</span>, readable only by your account. A saved password or key is never shown again; type a new one to replace it.</span></div>
+{% if any_override %}<p class="muted small">Fields marked "set outside the app" come from the environment or a <code>.env</code> file, which take priority. Change them there.</p>{% endif %}
+{% endblock %}

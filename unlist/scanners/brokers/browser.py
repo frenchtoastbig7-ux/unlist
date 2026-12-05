@@ -9,6 +9,7 @@ you to deal with it; it never attempts to solve one. The profile persists under
 from __future__ import annotations
 
 import contextlib
+import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -35,6 +36,41 @@ class BrowserCapture:
     note: str | None = None
 
 
+# None is the Chromium that Playwright downloads; the others are browsers already on
+# the machine, driven through their own install with a profile kept apart from yours.
+BROWSER_NAMES = {None: "Chromium", "chrome": "Google Chrome", "msedge": "Microsoft Edge"}
+_INSTALLED = ("chrome", "msedge")
+
+
+def browser_choices(pw=None) -> list[str | None]:
+    """Which browsers to try, in order.
+
+    UNLIST_BROWSER (chromium, chrome or msedge) names one and only that is tried.
+    Otherwise Playwright's own Chromium goes first when it has been downloaded, then
+    the installed browsers, so a copy of the app that ships no browser still has one.
+    """
+    wanted = (os.environ.get("UNLIST_BROWSER") or "").strip().lower()
+    if wanted in ("chromium", "bundled"):
+        return [None]
+    if wanted in _INSTALLED:
+        return [wanted]
+    order: list[str | None] = list(_INSTALLED)
+    bundled = False
+    if pw is not None:
+        with contextlib.suppress(Exception):
+            bundled = Path(pw.chromium.executable_path).exists()
+    return [None, *order] if bundled else [*order, None]
+
+
+def _channel_profile(base: Path, channel: str) -> Path:
+    return base.with_name(f"{base.name}-{channel}")
+
+
+def _first_line(exc: BaseException) -> str:
+    text = (str(exc) or exc.__class__.__name__).strip().splitlines()[0]
+    return text if len(text) <= 200 else text[:199] + "…"
+
+
 class BrowserSession:
     def __init__(
         self,
@@ -52,6 +88,7 @@ class BrowserSession:
         self.challenge_wait_s = challenge_wait_s
         self._pw = None
         self._ctx = None
+        self.browser_name = ""
 
     def __enter__(self) -> BrowserSession:
         self.start()
@@ -70,19 +107,35 @@ class BrowserSession:
                 "Playwright is not installed: uv sync --extra browser && "
                 "uv run playwright install chromium"
             ) from exc
-        self.profile_dir.mkdir(parents=True, exist_ok=True)
-        paths.make_private(self.profile_dir)
         self._pw = sync_playwright().start()
-        try:
-            self._ctx = self._pw.chromium.launch_persistent_context(
-                str(self.profile_dir),
-                headless=self.headless,
-                viewport={"width": 1280, "height": 1600},
+        errors = []
+        for channel in browser_choices(self._pw):
+            # each browser keeps its own profile: one written by a newer browser is
+            # refused by an older one
+            profile = (
+                self.profile_dir if channel is None else _channel_profile(self.profile_dir, channel)
             )
-        except Exception as exc:
+            profile.mkdir(parents=True, exist_ok=True)
+            paths.make_private(profile)
+            try:
+                self._ctx = self._pw.chromium.launch_persistent_context(
+                    str(profile),
+                    headless=self.headless,
+                    viewport={"width": 1280, "height": 1600},
+                    **({"channel": channel} if channel else {}),
+                )
+            except Exception as exc:
+                errors.append(f"{BROWSER_NAMES[channel]}: {_first_line(exc)}")
+                continue
+            self.browser_name = BROWSER_NAMES[channel]
+            break
+        if self._ctx is None:
             self._pw.stop()
             self._pw = None
-            raise BrowserUnavailable(f"could not start Chromium: {exc}") from exc
+            raise BrowserUnavailable(
+                "could not start a browser. Install Google Chrome (or Microsoft Edge) and "
+                "try again. Tried " + "; ".join(errors or ["nothing"])
+            )
         self._ctx.set_default_timeout(self.timeout_ms)
 
     def close(self) -> None:

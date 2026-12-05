@@ -141,9 +141,9 @@ def test_phase2_pages(client, conn, monkeypatch):
     page = client.get("/subjects/me/accounts").text
     assert "GitHub" in page and "easy" in page
     page = client.get("/subjects/me/mentions").text
-    assert "BRAVE_API_KEY" in page
+    assert "No Brave Search key yet" in page and "/settings#mentions" in page
     r = client.post("/subjects/me/mentions", headers=ORIGIN)
-    assert r.status_code == 200 and "BRAVE_API_KEY" in r.text
+    assert r.status_code == 200 and "No Brave Search key yet" in r.text
     r = client.post("/subjects/me/mentions/confirm", data={"url": ["https://news.example/jane"]}, headers=ORIGIN, follow_redirects=True)
     assert "Recorded 1 page" in r.text and "news.example" in r.text
     r = client.post("/subjects/me/google", headers=ORIGIN, follow_redirects=True)

@@ -91,8 +91,23 @@ def build_server() -> MCPServer:
         version=__version__,
     )
     for fn, description in TOOLS:
-        server.tool(name=fn.__name__, description=description)(fn)
+        server.tool(name=fn.__name__, description=description)(_with_settings(fn))
     return server
+
+
+def _with_settings(fn: Callable) -> Callable:
+    """The connector runs for as long as Claude is open. Re-reading the saved settings
+    before each tool means a mailbox or key entered in the app works without a restart."""
+    import functools
+
+    from unlist import settings
+
+    @functools.wraps(fn)
+    def tool(*args, **kwargs):
+        settings.apply_to_env()
+        return fn(*args, **kwargs)
+
+    return tool
 
 
 def main() -> None:
@@ -101,7 +116,8 @@ def main() -> None:
 
 
 def _load_dotenv() -> None:
-    """GUI apps do not read the shell profile; read <repo>/.env if present."""
+    """Fill the environment the rest of the code reads: a .env file in a source checkout
+    (GUI apps do not read the shell profile), then the settings saved in the app."""
     import os
     from pathlib import Path
 
@@ -114,6 +130,10 @@ def _load_dotenv() -> None:
                 k, v = line.split("=", 1)
                 os.environ.setdefault(k.strip(), v.strip().strip("'\""))
             break
+    # then what was saved in the app's Settings page; anything set above wins over it
+    from unlist import settings
+
+    settings.apply_to_env()
 
 
 if __name__ == "__main__":

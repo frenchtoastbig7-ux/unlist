@@ -1,9 +1,11 @@
 # unlist
 
+*An Edge Labs product. Edge Labs is a Sovereign Edge Inc. project.*
+
 Find your own personal data on people-search sites, data brokers and in breach databases,
 get it removed, keep the evidence, and notice when it comes back. A local tool for one
-operator and the household members who agree to it, driven from the Claude desktop app
-through an MCP connector.
+operator and the household members who agree to it. It runs as a Mac app or from a source
+checkout, with a dashboard of its own and an optional connector for the Claude desktop app.
 
 Not a service. Nothing is hosted, no account exists anywhere, and the only personal data
 the project holds is in a directory on your machine (`~/.unlist`) that is never part of
@@ -36,6 +38,25 @@ stored page behind it, and nothing is sent without your approval.
 
 ## Install
 
+### The Mac app
+
+Open the disk image, drag **unlist** to Applications and open it. The dashboard appears in its
+own window with a getting-started list. Nothing else needs installing: the people-search scan
+and web forms drive the Google Chrome or Microsoft Edge already on the Mac, with a profile
+kept apart from yours. The opt-out mailbox and any API keys are entered under **Settings**.
+
+The app's one executable is also the command line and the Claude connector:
+
+```bash
+/Applications/unlist.app/Contents/MacOS/unlist doctor
+```
+
+checks that this copy can do its job. **About** in the app shows the entry to paste into
+Claude's connector settings. Building the app yourself is described in
+[packaging/RELEASING.md](packaging/RELEASING.md).
+
+### From source
+
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
@@ -46,8 +67,11 @@ Browser-assisted scanning and forms need Playwright as well:
 
 ```bash
 uv sync --extra extract --extra browser
-uv run playwright install chromium
 ```
+
+That is enough if Google Chrome or Microsoft Edge is installed. To use Playwright's own
+Chromium instead, also run `uv run playwright install chromium`; it is preferred when present.
+`UNLIST_BROWSER=chromium|chrome|msedge` pins one.
 
 ## The dashboard
 
@@ -64,6 +88,26 @@ identifiers, scans as background jobs with a live log, candidate listings with t
 screenshots to confirm or reject, request drafts to read and approve, sending, the inbox,
 the monitor schedule, reports, the catalog and the audit log. Form posts are accepted only
 from the dashboard's own origin, so a web page you happen to visit cannot drive it.
+
+## From your phone or another computer
+
+unlist is not hosted anywhere, so "the web version" is your own copy, reached over a private
+link. It is off until you turn it on:
+
+1. Install [Tailscale](https://tailscale.com/download) on the computer that runs unlist and on
+   the other device, signed in to the same account.
+2. In unlist, **Settings**, **Remote access**: enter the computer's Tailscale name (it ends in
+   `.ts.net`) and save.
+3. Run the one command the page then shows (`tailscale serve --bg 8788`), which carries
+   `https://<that name>` to unlist.
+4. **Pair a device**: the page shows a code, good once and for ten minutes. Open the address
+   on the other device and enter it.
+
+A paired device gets the whole dashboard at phone size, except the things that belong to the
+computer: Settings (the mailbox password and keys), pairing and removing devices, the daily
+check, and web forms that open a browser window there. It works while unlist is running on
+that computer. How this is kept safe is in [SECURITY.md](SECURITY.md); what the companion
+apps use is in [docs/companion-api.md](docs/companion-api.md).
 
 ## Connect it to the Claude desktop app
 
@@ -109,8 +153,10 @@ For blind requests to brokers you have no listing on (the Incogni approach), use
 out at most 40 a day (`UNLIST_SEND_DAILY_CAP`), people-search sites first; the monitor sends
 the next share each day.
 
-Credentials (optional HIBP key, the opt-out mailbox) go in `.env` at the repo root; see
-`.env.example`. GUI apps do not read your shell profile, so the server reads that file.
+Credentials (optional API keys, the opt-out mailbox) are entered on the dashboard's
+**Settings** page, which saves them in the data directory (`settings.json`, mode 0600), checks
+the connection on request and never shows a saved secret again. In a source checkout a `.env`
+file at the repo root still works and takes priority; see `.env.example`.
 
 ## Network posture
 
@@ -146,11 +192,13 @@ whose consent is not on record, or send anything you have not approved.
 
 ## Scheduling
 
+Turn on **Daily check** on the dashboard's Monitor page, or from a source checkout:
+
 ```bash
 uv run unlist monitor install-launchd --hour 9
 ```
 
-writes `~/Library/LaunchAgents/inc.sovereignedge.unlist.plist` so `unlist run-due` runs
+Either writes `~/Library/LaunchAgents/inc.sovereignedge.unlist.plist` so `unlist run-due` runs
 every morning: breach rescans weekly, listing verification every 14 days, a full sweep and
 a username recheck monthly, owned-domain checks weekly, and deadline, DROP-cycle, follow-up,
 inbox, send-queue and score jobs daily. Web mentions run on demand only, since their
@@ -186,11 +234,16 @@ unlist/
   monitor/     scheduled jobs, escalation notes, launchd plist
   reports/     exposure report and score
   mcp/         the MCP server and its tools
-  app/         the local web dashboard (FastAPI, Jinja, one background job worker)
-  cli.py       serve-mcp, status, catalog maintenance
+  app/         the local web dashboard (FastAPI, Jinja, one background job worker), and
+               remote.py: the paired-device gate for the private link
+  settings.py  settings saved in the app, and the connection checks
+  desktop.py   the packaged app's entry point: window, command line and connector in one
+  cli.py       serve-mcp, status, doctor, catalog maintenance
+packaging/     the Mac app: icon, PyInstaller recipe, build and signing script
 tests/         offline; browser tests are marked and skipped in CI
 ```
 
 ## Licence
 
-MIT © 2026 Sovereign Edge Inc. See [LICENSE](LICENSE).
+MIT © 2026 Sovereign Edge Inc. See [LICENSE](LICENSE). Also: [privacy](PRIVACY.md),
+[terms](TERMS.md) (draft), [security](SECURITY.md), [changelog](CHANGELOG.md).

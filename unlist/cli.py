@@ -28,6 +28,51 @@ def status() -> None:
     click.echo(tools.status())
 
 
+@main.command()
+@click.option("--mailbox", is_flag=True, help="Also sign in to the opt-out mailbox.")
+@click.option("--no-browser", is_flag=True, help="Skip starting the browser.")
+def doctor(mailbox: bool, no_browser: bool) -> None:
+    """Check that this copy can do its job: data folder, catalog, audit log, browser."""
+    from unlist import runtime, settings
+    from unlist.catalog import load_catalog
+    from unlist.core.audit import AuditLog
+    from unlist.db import open_db
+    from unlist.mcp.server import _load_dotenv
+
+    _load_dotenv()
+    results: list[tuple[bool, str, str]] = []
+
+    def record(name: str, check) -> None:
+        try:
+            ok, detail = check()
+        except Exception as exc:
+            ok, detail = False, f"{exc.__class__.__name__}: {exc}"
+        results.append((ok, name, detail))
+
+    def data_folder() -> tuple[bool, str]:
+        open_db().close()
+        return True, str(paths.data_dir())
+
+    def catalog() -> tuple[bool, str]:
+        c = load_catalog()
+        return len(c) > 0, f"{len(c)} brokers, {len(c.searchable())} searchable"
+
+    record("data folder", data_folder)
+    record("catalog", catalog)
+    record("audit log", lambda: AuditLog().verify())
+    if not no_browser:
+        record("browser", settings.check_browser)
+    if mailbox:
+        record("mailbox, sending", settings.check_smtp)
+        record("mailbox, reading", settings.check_imap)
+    kind = "packaged app" if runtime.is_frozen() else "source install"
+    click.echo(f"unlist {__version__} ({kind})")
+    for ok, name, detail in results:
+        click.echo(f"  {'ok  ' if ok else 'FAIL'}  {name}: {detail}")
+    if not all(ok for ok, _, _ in results):
+        raise click.exceptions.Exit(1)
+
+
 @main.command("serve-mcp")
 def serve_mcp() -> None:
     """Run the MCP server over stdio (what the Claude desktop app launches)."""
@@ -204,37 +249,17 @@ def monitor_status_cmd() -> None:
     click.echo(tools.monitor_status())
 
 
-def _launchd_loaded(label: str) -> bool:
-    import subprocess
-
-    r = subprocess.run(["launchctl", "list", label], check=False, capture_output=True)
-    return r.returncode == 0
-
-
 @monitor.command("install-launchd")
 @click.option("--hour", default=9, show_default=True)
 @click.option("--minute", default=0, show_default=True)
 def install_launchd(hour: int, minute: int) -> None:
     """Write ~/Library/LaunchAgents/inc.sovereignedge.unlist.plist and load it (macOS)."""
-    import shutil
-    import subprocess
+    from unlist.monitor import schedule
 
-    from unlist.monitor.run import LAUNCHD_LABEL, launchd_plist
-
-    repo = Path(__file__).resolve().parents[1]
-    uv = shutil.which("uv") or str(Path.home() / ".local" / "bin" / "uv")
-    plist = Path.home() / "Library" / "LaunchAgents" / f"{LAUNCHD_LABEL}.plist"
-    plist.parent.mkdir(parents=True, exist_ok=True)
-    (paths.data_dir() / "logs").mkdir(parents=True, exist_ok=True)
-    plist.write_text(launchd_plist(str(repo), uv, hour, minute), encoding="utf-8")
-    subprocess.run(["launchctl", "unload", str(plist)], check=False, capture_output=True)
-    r = subprocess.run(
-        ["launchctl", "load", str(plist)], check=False, capture_output=True, text=True
-    )
-    # launchctl load can print an error and still exit 0, so ask launchd as well
-    if r.returncode != 0 or not _launchd_loaded(LAUNCHD_LABEL):
-        why = r.stderr.strip() or r.stdout.strip() or f"exit status {r.returncode}"
-        raise click.ClickException(f"wrote {plist}, but launchctl did not load it: {why}")
+    try:
+        plist = schedule.install(hour, minute)
+    except schedule.ScheduleError as exc:
+        raise click.ClickException(str(exc)) from exc
     click.echo(f"wrote {plist}; launchctl load: ok")
     click.echo(
         f"runs `unlist run-due` daily at {hour:02d}:{minute:02d}; "
@@ -245,24 +270,14 @@ def install_launchd(hour: int, minute: int) -> None:
 @monitor.command("uninstall-launchd")
 def uninstall_launchd() -> None:
     """Unload and remove the launchd job."""
-    import subprocess
+    from unlist.monitor import schedule
 
-    from unlist.monitor.run import LAUNCHD_LABEL
-
-    plist = Path.home() / "Library" / "LaunchAgents" / f"{LAUNCHD_LABEL}.plist"
-    if plist.exists():
-        r = subprocess.run(
-            ["launchctl", "unload", str(plist)], check=False, capture_output=True, text=True
-        )
-        # A failed unload of a job that was never loaded is fine; one that is still
-        # loaded keeps running, so the plist stays for another attempt.
-        if _launchd_loaded(LAUNCHD_LABEL):
-            why = r.stderr.strip() or r.stdout.strip() or f"exit status {r.returncode}"
-            raise click.ClickException(
-                f"launchctl did not unload {LAUNCHD_LABEL}: {why}. Kept {plist}; try again."
-            )
-        plist.unlink()
-        click.echo(f"removed {plist}")
+    try:
+        removed = schedule.uninstall()
+    except schedule.ScheduleError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if removed:
+        click.echo(f"removed {schedule.plist_path()}")
     else:
         click.echo("nothing installed")
 

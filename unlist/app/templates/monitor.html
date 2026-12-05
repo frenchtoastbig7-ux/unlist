@@ -17,7 +17,19 @@
   <label>interval<input name="interval" placeholder="7d, 12h"></label>
   <button class="quiet">Set interval</button>
 </form>
-<p class="muted">To run this daily without the dashboard: <code>uv run unlist monitor install-launchd</code>.</p>
+{% if daily_supported %}
+<div class="card panel daily">
+  <div><b>Daily check</b> <span class="tag {{ 'removed' if daily_on else '' }}">{{ 'on' if daily_on else 'off' }}</span>
+  <p class="muted small">Runs what is due once a day in the background, without the app open: rescans, verification that removed listings stay removed, deadlines, and replies. It sends only requests you have already approved.</p></div>
+  {% if daily_on %}
+  <form method="post" action="/monitor/daily" class="inline"><input type="hidden" name="on" value="0"><button class="quiet">Turn off</button></form>
+  {% else %}
+  <form method="post" action="/monitor/daily" class="inline"><input type="hidden" name="on" value="1"><select name="hour" aria-label="Hour of day">{% for h in range(0, 24) %}<option value="{{ h }}"{% if h == 9 %} selected{% endif %}>{{ '%02d'|format(h) }}:00</option>{% endfor %}</select> <button>Turn on</button></form>
+  {% endif %}
+</div>
+{% else %}
+<p class="muted">The daily background run is set up on macOS. Elsewhere, schedule <code>unlist run-due</code> with your system's scheduler.</p>
+{% endif %}
 <h2>Reports</h2>
 <ul>{% for p in reports %}<li><a href="/reports/{{ p }}">{{ p }}</a></li>{% else %}<li class="muted">none yet</li>{% endfor %}</ul>
 {% endblock %}

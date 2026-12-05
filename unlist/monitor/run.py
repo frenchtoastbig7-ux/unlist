@@ -592,13 +592,23 @@ def notify_mac(title: str, message: str) -> bool:
 LAUNCHD_LABEL = "inc.sovereignedge.unlist"
 
 
-def launchd_plist(repo_dir: str, uv_path: str, hour: int = 9, minute: int = 0) -> str:
+def launchd_plist(
+    repo_dir: str,
+    uv_path: str,
+    hour: int = 9,
+    minute: int = 0,
+    *,
+    program: list[str] | None = None,
+) -> str:
     """The LaunchAgent as a property list. Serialised, not interpolated, so a path with
-    `&` or `<` in it still gives a file launchd can read."""
+    `&` or `<` in it still gives a file launchd can read. `program` replaces the default
+    command line (uv in a checkout), which is how the packaged app names itself."""
     data_dir = str(paths.data_dir())
     job = {
         "Label": LAUNCHD_LABEL,
-        "ProgramArguments": [uv_path, "--directory", repo_dir, "run", "unlist", "run-due"],
+        "ProgramArguments": list(program)
+        if program
+        else [uv_path, "--directory", repo_dir, "run", "unlist", "run-due"],
         "EnvironmentVariables": {"UNLIST_DATA_DIR": data_dir},
         "StartCalendarInterval": {"Hour": int(hour), "Minute": int(minute)},
         "StandardOutPath": f"{data_dir}/logs/launchd.out",

@@ -22,6 +22,7 @@ dependencies = [
 browser = ["playwright>=1.47"]
 app = ["fastapi>=0.110", "uvicorn>=0.29", "python-multipart>=0.0.9"]
 extract = ["trafilatura>=1.12", "readability-lxml>=0.8"]
+desktop = ["pywebview>=5.3"]
 dev = ["pytest>=8", "ruff>=0.6"]
 
 [project.urls]
@@ -31,6 +32,7 @@ Repository = "https://github.com/frenchtoastbig7-ux/unlist"
 unlist = "unlist.cli:main"
 unlist-mcp = "unlist.mcp.server:main"
 unlist-app = "unlist.app.main:main"
+unlist-desktop = "unlist.desktop:main"
 
 [build-system]
 requires = ["hatchling"]
@@ -39,8 +41,19 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["unlist"]
 
+# the documents the About page shows, so an installed copy carries them too
+[tool.hatch.build.targets.wheel.force-include]
+"PRIVACY.md" = "unlist/legal/PRIVACY.md"
+"TERMS.md" = "unlist/legal/TERMS.md"
+"SECURITY.md" = "unlist/legal/SECURITY.md"
+"CHANGELOG.md" = "unlist/legal/CHANGELOG.md"
+"LICENSE" = "unlist/legal/LICENSE"
+"CATALOG-SOURCES.md" = "unlist/legal/CATALOG-SOURCES.md"
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
+# what packaging/macos/build.sh needs on top of the app itself
+build = ["pyinstaller>=6.10"]
 
 [tool.ruff]
 line-length = 100

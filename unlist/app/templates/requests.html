@@ -37,7 +37,7 @@
 <h2>Approve and send</h2>
 <form method="post" action="/requests/approve-all" class="row"><button>Approve every draft</button></form>
 <form method="post" action="/requests/send" class="row"><label>ids (blank = every approved email request)<input name="ids"></label><button>Send approved email requests</button></form>
-<p class="muted">Sending needs the opt-out mailbox in .env. Form requests are opened from their own page; mail requests are rendered as letters there.</p>
+<p class="muted">Sending needs the opt-out mailbox, set in <a href="/settings#mailbox">Settings</a>. Form requests are opened from their own page; mail requests are rendered as letters there.</p>
 </div>
 </div>
 {% endblock %}

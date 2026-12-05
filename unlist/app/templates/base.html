@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <title>{% block title %}unlist{% endblock %}</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%236d5ef5'/%3E%3Cpath d='M9 10.5h14M9 22.5h9' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' opacity='.6'/%3E%3Crect x='8' y='14' width='16' height='5' rx='1.4' fill='%230b0a1a'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230c8599'/%3E%3Cpath d='M9 10.5h14M9 22.5h9' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' opacity='.6'/%3E%3Crect x='8' y='14' width='16' height='5' rx='1.4' fill='%230a1214'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/static/style.css?v={{ css_v }}">
 <script>try { if (localStorage.getItem("unlist.screen") === "1") document.documentElement.classList.add("screen"); } catch (e) {}</script>
 {% block head %}{% endblock %}
@@ -32,10 +32,12 @@
     {{ navlink('/audit', 'Audit log', 'audit') }}
     <div class="navlabel">Reference</div>
     {{ navlink('/catalog', 'Broker catalog', 'catalog') }}
+    {% if not is_remote %}{{ navlink('/settings', 'Settings', 'settings') }}{% endif %}
+    {{ navlink('/about', 'About', 'info') }}
   </nav>
   <div class="side-foot">
     <button type="button" class="screen-toggle" id="screen-toggle" aria-pressed="false" title="Blur names, emails, phone numbers and addresses; hover to read one">{{ icon('eyeoff') }}<span class="label">Privacy screen</span><span class="sw"></span></button>
-    <div class="localbadge">{{ icon('lock') }}<span>Local only. Your data is stored on this machine. v{{ version }}</span></div>
+    <div class="localbadge">{{ icon('lock') }}<span>{% if is_remote %}Private link{% if remote_device %} from <span class="pii">{{ remote_device }}</span>{% endif %}. Your data stays on your own computer.{% else %}Local only. Your data is stored on this machine.{% endif %} v{{ version }} · An {{ product_line }} product</span></div>
   </div>
 </aside>
 <main>

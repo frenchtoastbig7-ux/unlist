@@ -23,9 +23,13 @@ STATIC_DIR = Path(__file__).parent / "static"
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    from unlist.app import remote
+
     app.state.runner = JobRunner()
     app.state.runner.start()
+    remote.ensure_listener(app)  # does nothing unless remote access is set up
     yield
+    remote.stop_listener(app)
     app.state.runner.stop()
 
 
@@ -61,7 +65,13 @@ def create_app(allowed_hosts: Iterable[str] = LOOPBACK_HOSTS) -> FastAPI:
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        if _hostname(request.headers.get("host", "")) not in allowed:
+        # A request the remote gate let through came in on the remote port, from a paired
+        # device, under a private name the gate has already checked. The mark is set by
+        # the gate in the ASGI scope; nothing a client sends can set it.
+        if (
+            not request.scope.get("unlist.remote")
+            and _hostname(request.headers.get("host", "")) not in allowed
+        ):
             return PlainTextResponse("Bad request: unrecognised Host header", status_code=400)
         if request.method == "POST" and not _same_origin(request):
             return PlainTextResponse("Forbidden: cross-site request", status_code=403)

@@ -34,7 +34,27 @@ def _count(conn: sqlite3.Connection, sql: str) -> int:
 
 
 def _env_state(*names: str) -> str:
-    return ", ".join(f"{n}: {'set' if os.environ.get(n) else 'missing'}" for n in names)
+    """Which credentials are present and where each comes from. Never a value."""
+    from unlist import settings
+
+    settings.apply_to_env()
+    saved = settings.load()
+    parts = []
+    for n in names:
+        if not os.environ.get(n):
+            parts.append(f"{n}: missing")
+        elif n in saved and not settings.is_overridden(n):
+            parts.append(f"{n}: set (Settings page)")
+        else:
+            parts.append(f"{n}: set (environment)")
+    return ", ".join(parts)
+
+
+def _settings_file() -> str:
+    from unlist import settings
+
+    p = settings.settings_path()
+    return f"{p}" if p.is_file() else f"{p} (not created yet; nothing saved in the app)"
 
 
 # status -----------------------------------------------------------------------------
@@ -61,6 +81,7 @@ def status() -> str:
         f"- Exposures: {_count(conn, 'SELECT COUNT(*) FROM exposures')}; "
         f"breach hits: {_count(conn, 'SELECT COUNT(*) FROM breach_hits')}",
         f"- Credentials: {_env_state('HIBP_API_KEY', 'LEAKCHECK_API_KEY', 'BRAVE_API_KEY', 'UNLIST_SMTP_PASSWORD')}",
+        f"- Settings file: `{_settings_file()}`",
         "",
     ]
     today = date.today()
@@ -916,7 +937,7 @@ def requests_approve(request_ids: str) -> str:
 
 
 def requests_send(request_ids: str = "", dry_run: bool = False) -> str:
-    """Send approved email requests from the opt-out mailbox (UNLIST_SMTP_* in .env).
+    """Send approved email requests from the opt-out mailbox (set on the Settings page).
     Default: every approved email request; or comma-separated ids. dry_run shows what
     would go without sending. At most UNLIST_SEND_DAILY_CAP (default 40) go out per day,
     people-search sites first; the rest stay approved and the monitor sends the next
@@ -956,7 +977,7 @@ def requests_send(request_ids: str = "", dry_run: bool = False) -> str:
     except ValueError as exc:
         return f"Nothing sent: {exc}"
     if settings is None:
-        return "No mailbox configured: set UNLIST_SMTP_HOST, UNLIST_SMTP_USER and UNLIST_SMTP_PASSWORD in .env (a mailbox created for opt-outs, never your main account)."
+        return "No mailbox configured: add one on the dashboard's Settings page (a mailbox created for opt-outs, never your main account). In a source checkout, UNLIST_SMTP_HOST, UNLIST_SMTP_USER and UNLIST_SMTP_PASSWORD in .env also work."
     mailer: object = Mailer(settings) if not isinstance(settings, FakeMailer) else settings
     results = send_approved(conn, mailer, ids)
     if not results:
@@ -991,7 +1012,7 @@ def requests_mark(request_id: int, state: str, note: str = "") -> str:
 
 
 def inbox_poll(limit: int = 50) -> str:
-    """Read unseen mail in the opt-out mailbox (UNLIST_IMAP_* in .env), classify replies,
+    """Read unseen mail in the opt-out mailbox (set on the Settings page), classify replies,
     tie them to requests, follow confirmation links that point at the broker's own hosts,
     and move request states. Anything else is surfaced for you."""
     from unlist.requests.inbox import ImapInbox, ImapSettings, process_messages
@@ -1001,7 +1022,7 @@ def inbox_poll(limit: int = 50) -> str:
     except ValueError as exc:
         return f"Mailbox error: {exc}"
     if settings is None:
-        return "No mailbox configured: set UNLIST_IMAP_HOST (and UNLIST_SMTP_USER/PASSWORD or UNLIST_IMAP_USER/PASSWORD) in .env."
+        return "No mailbox configured: add the incoming server on the dashboard's Settings page. In a source checkout, UNLIST_IMAP_HOST (and UNLIST_SMTP_USER/PASSWORD or UNLIST_IMAP_USER/PASSWORD) in .env also work."
     conn = _conn()
     try:
         with ImapInbox(settings) as inbox:

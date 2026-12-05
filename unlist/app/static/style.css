@@ -1,29 +1,30 @@
 /* unlist dashboard. Local-only: no web fonts, no CDNs, nothing fetched from elsewhere. */
 
 :root {
+  /* Paper and ink, with one cyan-teal accent: a document with a line struck out. */
   color-scheme: light;
-  --bg: #f5f6fa;
-  --glow: rgba(91, 76, 240, .10);
-  --side: #ffffff;
+  --bg: #f4f2ec;
+  --glow: rgba(11, 114, 133, .06);
+  --side: #fbfaf6;
   --card: #ffffff;
-  --card-2: #f1f3f8;
-  --line: #e3e6ee;
-  --line-2: #d3d8e4;
-  --fg: #121521;
-  --fg-2: #2c3245;
-  --muted: #646d84;
-  --accent: #5b4cf0;
-  --accent-2: #7c6cff;
+  --card-2: #f1efe8;
+  --line: #e3e0d6;
+  --line-2: #cfcbbf;
+  --fg: #16181a;
+  --fg-2: #2f3336;
+  --muted: #666b6f;
+  --accent: #0b7285;
+  --accent-2: #1098ad;
   --accent-fg: #ffffff;
-  --accent-soft: rgba(91, 76, 240, .10);
-  --ok: #0c8f63;
+  --accent-soft: rgba(11, 114, 133, .10);
+  --ok: #2b8a3e;
   --warn: #a96a07;
   --bad: #cf3a3a;
-  --ok-soft: rgba(12, 143, 99, .10);
+  --ok-soft: rgba(43, 138, 62, .11);
   --warn-soft: rgba(201, 132, 18, .12);
   --bad-soft: rgba(207, 58, 58, .10);
-  --track: #e6e8f0;
-  --shadow: 0 1px 2px rgba(18, 21, 33, .04), 0 4px 16px rgba(18, 21, 33, .05);
+  --track: #e7e4da;
+  --shadow: 0 1px 2px rgba(22, 24, 26, .04), 0 4px 16px rgba(22, 24, 26, .05);
   --radius: 14px;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
   --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Inter, Helvetica, Arial, sans-serif;
@@ -31,28 +32,29 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
+    /* Graphite, not indigo: neutral greys so the accent is the only colour on the page. */
     color-scheme: dark;
-    --bg: #0a0c11;
-    --glow: rgba(124, 108, 255, .14);
-    --side: #0e1118;
-    --card: #131722;
-    --card-2: #1a1f2c;
-    --line: #232a3a;
-    --line-2: #2f374a;
-    --fg: #e7eaf2;
-    --fg-2: #c3c9d8;
-    --muted: #8a93a8;
-    --accent: #8b7cff;
-    --accent-2: #a99dff;
-    --accent-fg: #0b0a1a;
-    --accent-soft: rgba(139, 124, 255, .14);
-    --ok: #3ddc97;
+    --bg: #0c0d0e;
+    --glow: rgba(34, 184, 207, .07);
+    --side: #101213;
+    --card: #16181a;
+    --card-2: #1d2022;
+    --line: #272b2e;
+    --line-2: #363b3f;
+    --fg: #eceeef;
+    --fg-2: #c8cdd0;
+    --muted: #8b9398;
+    --accent: #22b8cf;
+    --accent-2: #66d9e8;
+    --accent-fg: #04181c;
+    --accent-soft: rgba(34, 184, 207, .13);
+    --ok: #69db7c;
     --warn: #f5b942;
     --bad: #ff6b6b;
-    --ok-soft: rgba(61, 220, 151, .12);
+    --ok-soft: rgba(105, 219, 124, .12);
     --warn-soft: rgba(245, 185, 66, .13);
     --bad-soft: rgba(255, 107, 107, .13);
-    --track: #222839;
+    --track: #24282b;
     --shadow: 0 1px 0 rgba(255, 255, 255, .03) inset, 0 8px 24px rgba(0, 0, 0, .25);
   }
 }
@@ -184,7 +186,7 @@ code { background: var(--card-2); border: 1px solid var(--line); padding: 1px 6p
 .stat.zero .n { color: var(--muted); opacity: .55; }
 .stat.hot .n { color: var(--bad); } .stat.warm .n { color: var(--warn); } .stat.good .n { color: var(--ok); }
 
-.subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; margin: 14px 0; }
+.subjects { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 14px; margin: 14px 0; }
 .subject { display: flex; gap: 20px; align-items: center; padding: 18px 20px; }
 .subject h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; letter-spacing: -.02em; }
 .subject h3 a { color: var(--fg); }
@@ -311,7 +313,7 @@ button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 button.small { padding: 3px 10px; font-size: 12px; border-radius: 7px; box-shadow: none; }
 a:has(> button):hover { text-decoration: none; }
 
-.actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; margin: 10px 0 8px; }
+.actions-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 12px; margin: 10px 0 8px; }
 .action { display: flex; flex-direction: column; gap: 6px; padding: 16px; }
 .action h3 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 14.5px; }
 .action h3 svg { width: 18px; height: 18px; color: var(--accent); }
@@ -324,6 +326,68 @@ details.panel > summary::-webkit-details-marker { display: none; }
 details.panel > summary::after { content: "+"; margin-left: auto; color: var(--muted); font-weight: 400; font-size: 18px; line-height: 1; }
 details.panel[open] > summary::after { content: "−"; }
 details.panel > summary .muted { font-weight: 450; font-size: 13px; }
+
+/* getting started -------------------------------------------------------------- */
+
+.guide { padding: 14px 18px; }
+.guide > summary .progress { flex: 0 1 160px; height: 6px; border-radius: 99px; background: var(--card-2); border: 1px solid var(--line); overflow: hidden; margin-left: 6px; }
+.guide > summary .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent-2), var(--accent)); border-radius: 99px; }
+.guide ol { list-style: none; margin: 12px 0 2px; padding: 0; display: flex; flex-direction: column; }
+.guide li { display: flex; gap: 12px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); }
+.guide li > div { flex: 1; min-width: 0; }
+.guide li p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); max-width: 72ch; }
+.guide li .note { color: var(--warn); }
+.guide .tick { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; font-weight: 700; color: var(--muted); background: var(--card-2); border: 1px solid var(--line-2); }
+.guide .tick svg { width: 13px; height: 13px; }
+.guide li.done .tick { color: #fff; background: var(--ok); border-color: var(--ok); }
+.guide li.done b { font-weight: 500; color: var(--muted); }
+.guide li.next .tick { color: var(--accent-fg); background: var(--accent); border-color: var(--accent); }
+.guide li > a { flex: none; align-self: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* about ------------------------------------------------------------------------ */
+
+.byline { margin: -6px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: .01em; }
+
+.about h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 10px; }
+.about h2 svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.about dl { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0; font-size: 13.5px; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+ul.plain { list-style: none; padding: 0; margin: 0 0 10px; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.doclist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 10px; }
+.doclist a { display: flex; align-items: center; gap: 10px; padding: 12px 14px; color: var(--fg); font-weight: 600; }
+.doclist a:hover { border-color: var(--accent); text-decoration: none; }
+.doclist svg { width: 17px; height: 17px; color: var(--accent); flex: none; }
+pre.doc { white-space: pre-wrap; font-family: var(--sans); font-size: 13.5px; line-height: 1.6; max-width: 92ch; }
+
+.daily { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.daily > div { flex: 1 1 320px; }
+.daily p { margin: 4px 0 0; max-width: 70ch; }
+
+/* settings -------------------------------------------------------------------- */
+
+.paircode { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.paircode b { font-size: 30px; letter-spacing: .12em; font-weight: 700; }
+ol.steps { margin: 10px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; max-width: 72ch; }
+body.gate { display: grid; place-items: center; min-height: 100vh; padding: 20px; }
+body.gate main { width: 100%; max-width: 440px; padding: 0; }
+.pair { padding: 26px 24px; }
+.pair form { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.pair input { width: 100%; font-size: 16px; }
+.pair input[name="code"] { font-family: var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+
+.settings h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 4px; }
+.settings h2 svg { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.settings > p { margin: 0 0 12px; font-size: 13px; max-width: 70ch; }
+.settings .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 14px 16px; }
+.settings .field input:not([type="checkbox"]) { width: 100%; min-width: 0; }
+.settings .field input:disabled { opacity: .55; cursor: not-allowed; }
+.settings .field .name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.settings .field .help { font-weight: 450; font-size: 11.5px; line-height: 1.4; }
+.settings .field .forget { display: flex; align-items: center; gap: 6px; font-weight: 450; }
+.settings .checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg a { text-decoration: underline; }
 
 /* text blocks ----------------------------------------------------------------- */
 
@@ -372,8 +436,36 @@ html.screen .pii:hover, html.screen .pii:focus-within { filter: none; }
   .side-foot { margin: 0 0 0 auto; padding: 0; }
   .screen-toggle span.label { display: none; }
   main { padding: 20px 16px 60px; }
-  .grid2 { grid-template-columns: 1fr; }
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
   .subjects { grid-template-columns: 1fr; }
   .subject, .scorebox { flex-direction: column; align-items: flex-start; }
   .comps li { grid-template-columns: 110px 1fr 56px; }
+}
+
+/* phones: the same pages over the private link, or in a companion app ------------- */
+
+@media (max-width: 640px) {
+  main { padding: 16px 14px 40px; }
+  h1 { font-size: 22px; }
+  .lede { font-size: 14px; }
+  /* 16px stops iOS zooming the page when a field is focused */
+  input, select, textarea { font-size: 16px; }
+  button { padding: 10px 14px; }
+  button.small { padding: 6px 11px; }
+  .side { padding: 8px 10px; scrollbar-width: none; }
+  .side::-webkit-scrollbar { display: none; }
+  .side nav a { padding: 8px 10px; }
+  .subject, .scorebox { flex-direction: column; align-items: flex-start; gap: 14px; }
+  .guide > summary .progress { display: none; }
+  .guide li { flex-wrap: wrap; }
+  .guide li > div { flex: 1 1 calc(100% - 40px); }
+  .guide li > a { margin-left: 34px; }
+  form.row { flex-direction: column; align-items: stretch; }
+  form.row input, form.row select { width: 100%; min-width: 0; }
+  .action .controls input, .action .controls select { flex: 1 1 100%; }
+  .about dl { grid-template-columns: 1fr; gap: 2px 0; }
+  .about dd { margin-bottom: 8px; }
+  .daily form { width: 100%; }
+  .footnote { flex-direction: column; gap: 6px; }
+  .paircode b { font-size: 26px; }
 }

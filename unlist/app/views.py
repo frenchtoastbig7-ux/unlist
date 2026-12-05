@@ -12,7 +12,9 @@ from fastapi import APIRouter, Form, Request
 from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
-from unlist import __version__, paths
+from unlist import __version__, paths, runtime
+from unlist import settings as S
+from unlist.app import guide
 from unlist.app.jobs import JobContext, JobRunner
 from unlist.catalog import load_catalog
 from unlist.core.audit import AuditLog
@@ -30,6 +32,8 @@ TEMPLATES = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 _CSS = Path(__file__).parent / "static" / "style.css"
 # the stylesheet's address changes when the file does, so a browser never shows a stale one
 TEMPLATES.env.globals.update(
+    product_line=runtime.PRODUCT_LINE,
+    publisher=runtime.PUBLISHER,
     version=__version__, css_v=int(_CSS.stat().st_mtime) if _CSS.is_file() else 0
 )
 
@@ -86,6 +90,9 @@ def _nav_counts() -> dict[str, int]:
 def render(request: Request, name: str, **ctx) -> HTMLResponse:
     ctx.setdefault("msg", request.query_params.get("msg", ""))
     ctx.setdefault("nav", _nav_counts())
+    # set by the remote gate, never by the client: this page is going to a paired device
+    ctx.setdefault("is_remote", bool(request.scope.get("unlist.remote")))
+    ctx.setdefault("remote_device", request.scope.get("unlist.device") or "")
     return TEMPLATES.TemplateResponse(request, name, ctx)
 
 
@@ -146,9 +153,12 @@ def overview(request: Request):
     }
     audit = AuditLog().entries(12)[::-1]
     jobs = JobRunner.recent(c, 5)
+    guide_steps = guide.steps(c)
     return render(
         request,
         "overview.html",
+        guide=guide_steps,
+        guide_summary=guide.summary(guide_steps),
         subjects=subjects,
         counts=counts,
         audit=audit,
@@ -673,10 +683,8 @@ def requests_send(request: Request, ids: str = Form("")):
             ctx.log(f"mailbox settings: {exc}")
             return "nothing sent: mailbox settings are invalid"
         if settings is None:
-            ctx.log(
-                "no mailbox configured: set UNLIST_SMTP_HOST, UNLIST_SMTP_USER, UNLIST_SMTP_PASSWORD in .env"
-            )
-            return "nothing sent: no mailbox configured"
+            ctx.log("no mailbox configured: add the opt-out mailbox under Settings")
+            return "nothing sent: no mailbox configured (see Settings)"
         results = engine.send_approved(ctx.conn, Mailer(settings), chosen)
         for rid, ok, detail in results:
             ctx.log(f"request {rid}: {'sent' if ok else 'NOT sent'}: {detail}")
@@ -728,7 +736,7 @@ def inbox(request: Request):
     rows = c.execute("SELECT * FROM inbox_messages ORDER BY id DESC LIMIT 100").fetchall()
     try:
         configured = ImapSettings.from_env() is not None
-    except ValueError:  # a bad port in .env; the poll job reports it
+    except ValueError:  # a bad port setting; the poll job reports it
         configured = True
     return render(request, "inbox.html", rows=rows, configured=configured)
 
@@ -744,7 +752,7 @@ def inbox_poll(request: Request):
             ctx.log(f"mailbox settings: {exc}")
             return "mailbox settings are invalid"
         if settings is None:
-            ctx.log("no mailbox configured (UNLIST_IMAP_HOST)")
+            ctx.log("no mailbox configured: add the incoming server under Settings")
             return "not configured"
         with ImapInbox(settings) as box:
             messages = box.fetch_unseen()
@@ -772,13 +780,36 @@ def monitor(request: Request):
         if base.is_dir()
         else []
     )
+    from unlist.monitor import schedule
+
     return render(
         request,
         "monitor.html",
         jobs=jobs_status(c),
         names=list(JOBS),
         reports=[str(p.relative_to(base)) for p in reports],
+        daily_supported=schedule.supported(),
+        daily_on=schedule.installed(),
     )
+
+
+@router.post("/monitor/daily")
+def monitor_daily(request: Request, on: str = Form(...), hour: int = Form(9)):
+    """Turn the daily background run on or off (a macOS LaunchAgent)."""
+    from unlist.monitor import schedule
+
+    if not schedule.supported():
+        return back("/monitor", "The daily background run is available on macOS only.")
+    try:
+        if on == "1":
+            schedule.install(hour, 0)
+            AuditLog().append("monitor.daily", on=True, hour=hour)
+            return back("/monitor", f"Daily check turned on. It runs at {hour:02d}:00 while this Mac is awake.")
+        schedule.uninstall()
+        AuditLog().append("monitor.daily", on=False)
+        return back("/monitor", "Daily check turned off.")
+    except schedule.ScheduleError as exc:
+        return back("/monitor", f"Not changed. {exc}")
 
 
 @router.post("/monitor/run")
@@ -1021,3 +1052,179 @@ def google_prepare(request: Request, sid: str):
     return back(
         f"/requests/{row['id']}", "Prepared. Submit at Google, then set the state to submitted."
     )
+
+
+# settings ---------------------------------------------------------------------------
+
+_CHECKS = {
+    "smtp": ("sending (SMTP)", S.check_smtp),
+    "imap": ("reading (IMAP)", S.check_imap),
+    "hibp": ("Have I Been Pwned key", S.check_hibp),
+    "browser": ("browser", S.check_browser),
+}
+
+
+def _settings_context(request: Request) -> dict:
+    from unlist.app import remote
+
+    states = S.describe()
+    c = conn()
+    try:
+        devices = remote.list_devices(c)
+        pairing_open = remote.pairing_open(c)
+    finally:
+        c.close()
+    state = getattr(request.app.state, "remote", None) or {}
+    port = state.get("port") or remote.remote_port()
+    return {
+        "groups": [
+            (key, title, intro, [st for st in states if st.field.group == key])
+            for key, title, intro in S.GROUPS
+        ],
+        "settings_file": str(S.settings_path()),
+        "data_dir": str(paths.data_dir()),
+        "any_override": any(st.overridden for st in states),
+        "remote": {
+            "hosts": sorted(remote.remote_hosts()),
+            "listening": bool(state.get("on")),
+            "port": port,
+            "error": state.get("error", ""),
+            "serve_command": remote.serve_command(port),
+            "devices": devices,
+            "pairing_open": pairing_open,
+            "code_minutes": remote.CODE_MINUTES,
+        },
+    }
+
+
+@router.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request):
+    return render(request, "settings.html", **_settings_context(request))
+
+
+@router.post("/devices/pair", response_class=HTMLResponse)
+def device_pair(request: Request):
+    """Show a new pairing code. Rendered straight into the page, never put in a URL."""
+    from unlist.app import remote
+
+    if not remote.remote_hosts():
+        return back("/settings#remote", "Set the private address and save before pairing a device.")
+    remote.ensure_listener(request.app)
+    c = conn()
+    try:
+        code = remote.format_code(remote.new_pairing_code(c))
+    finally:
+        c.close()
+    return render(request, "settings.html", pairing_code=code, **_settings_context(request))
+
+
+@router.post("/devices/{did}/remove")
+def device_remove(request: Request, did: int):
+    from unlist.app import remote
+
+    c = conn()
+    try:
+        removed = remote.revoke(c, did)
+    finally:
+        c.close()
+    return back("/settings#remote", "Device removed. It can no longer reach this unlist." if removed else "No such device.")
+
+
+@router.post("/settings")
+async def settings_save(request: Request):
+    form = await request.form()
+    updates = {name: str(form.get(name) or "") for name in S.BY_NAME if name in form}
+    clear = [str(name) for name in form.getlist("clear")]
+    try:
+        changed = S.save(updates, clear)
+    except S.SettingsError as exc:
+        return back("/settings", f"Nothing saved. {exc}.")
+    if not changed:
+        return back("/settings", "Nothing changed.")
+    # the names of what changed, never the values
+    AuditLog().append("settings.saved", fields=changed)
+    labels = ", ".join(S.BY_NAME[n].label for n in changed)
+    if any(n.startswith("UNLIST_REMOTE_") for n in changed):
+        from unlist.app import remote
+
+        remote.ensure_listener(request.app)  # turn the private link on without a restart
+    return back("/settings", f"Saved: {labels}.")
+
+
+@router.post("/settings/test/{what}")
+def settings_test(request: Request, what: str):
+    if what not in _CHECKS:
+        return PlainTextResponse("no such check", status_code=404)
+    label, check = _CHECKS[what]
+    S.apply_to_env()
+    ok, detail = getattr(S, check.__name__)()  # looked up now, so a test can replace it
+    return back("/settings", f"{'Works' if ok else 'Did not work'}: {label}. {detail}")
+
+
+# about ------------------------------------------------------------------------------
+
+DOCS = {
+    "privacy": ("Privacy", "PRIVACY.md"),
+    "terms": ("Terms of use", "TERMS.md"),
+    "security": ("Security", "SECURITY.md"),
+    "changelog": ("Changelog", "CHANGELOG.md"),
+    "licence": ("Licence", "LICENSE"),
+    "sources": ("Catalog sources and credits", "CATALOG-SOURCES.md"),
+}
+
+
+def _doc_path(filename: str) -> Path | None:
+    """A document that ships with the app: packaged under unlist/legal, or at the top of
+    a source checkout."""
+    package = Path(__file__).resolve().parents[1]
+    for candidate in (package / "legal" / filename, package.parent / filename):
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+@router.get("/about", response_class=HTMLResponse)
+def about(request: Request):
+    import platform
+
+    return render(
+        request,
+        "about.html",
+        docs=[(key, title) for key, (title, name) in DOCS.items() if _doc_path(name)],
+        data_dir=str(paths.data_dir()),
+        python=platform.python_version(),
+        system=f"{platform.system()} {platform.release()}",
+        catalog_size=len(load_catalog()),
+        connector=_connector_config(),
+        connector_problem=runtime.relocation_problem(),
+    )
+
+
+def _connector_config() -> str:
+    """The entry to paste into Claude's connector settings for this copy of unlist."""
+    import shutil
+
+    if runtime.is_frozen():
+        command, args = runtime.self_command("serve-mcp")[0], ["serve-mcp"]
+    else:
+        repo = str(Path(__file__).resolve().parents[2])
+        command = shutil.which("uv") or "uv"
+        args = ["--directory", repo, "run", "unlist-mcp"]
+    return json.dumps({"mcpServers": {"unlist": {"command": command, "args": args}}}, indent=2)
+
+
+@router.get("/about/{doc}", response_class=HTMLResponse)
+def about_doc(request: Request, doc: str):
+    entry = DOCS.get(doc)
+    found = _doc_path(entry[1]) if entry else None
+    if found is None:
+        return PlainTextResponse("no such document", status_code=404)
+    return render(
+        request,
+        "text.html",
+        title=entry[0],
+        text=found.read_text(encoding="utf-8"),
+        path=entry[1],
+        plain=True,
+    )
+

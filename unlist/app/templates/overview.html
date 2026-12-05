@@ -8,6 +8,24 @@
 <h1>Where your data is exposed</h1>
 <p class="lede">What the scans found, what is being removed, and what has come back. Every listing and account stays a candidate until you confirm it is yours.</p>
 
+{% set g_done, g_total, g_next = guide_summary %}
+{% if g_next %}
+<details class="card panel guide" id="guide" open>
+  <summary>{{ icon('flag') }}Getting started <span class="muted">{{ g_done }} of {{ g_total }} done</span><span class="progress" aria-hidden="true"><i style="width: {{ (g_done / g_total * 100)|round|int }}%"></i></span></summary>
+  <ol>
+  {% for st in guide %}
+    <li class="{{ 'done' if st.done else ('next' if st.key == g_next.key else '') }}">
+      <span class="tick" aria-hidden="true">{% if st.done %}{{ icon('check') }}{% else %}{{ loop.index }}{% endif %}</span>
+      <div><b>{{ st.title }}</b>{% if st.done %}<span class="sr"> (done)</span>{% endif %}
+        {% if not st.done %}<p>{{ st.why }}{% if st.note %} <span class="note">{{ st.note }}</span>{% endif %}</p>{% endif %}
+      </div>
+      {% if st.key == g_next.key %}<a href="{{ st.href }}"><button class="small">{{ st.action }}</button></a>{% elif not st.done %}<a class="small muted" href="{{ st.href }}">{{ st.action }}</a>{% endif %}
+    </li>
+  {% endfor %}
+  </ol>
+</details>
+{% endif %}
+
 {% if subjects %}
 <div class="subjects">
 {% for s, consent, score, label in subjects %}

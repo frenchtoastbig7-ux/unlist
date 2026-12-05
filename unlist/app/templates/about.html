@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_ui.html" import icon, mark %}
+{% block title %}About · unlist{% endblock %}
+{% block body %}
+<div class="eyebrow">Reference</div>
+<h1>About unlist</h1>
+<p class="byline">An {{ product_line }} product</p>
+<p class="lede">Finds where your personal data is exposed, drives the removal, keeps the evidence, and watches for it coming back. It runs on this computer and reports to no one.</p>
+
+<div class="grid2">
+<section class="card panel about">
+  <h2>{{ icon('info') }}This copy</h2>
+  <dl>
+    <dt>Version</dt><dd class="mono">{{ version }}</dd>
+    <dt>Product of</dt><dd>{{ product_line }}, a {{ publisher }} project</dd>
+    <dt>Copyright</dt><dd>© 2026 {{ publisher }}</dd>
+    <dt>Licence</dt><dd>MIT. The source is public.</dd>
+    <dt>Source</dt><dd><a href="https://github.com/frenchtoastbig7-ux/unlist" target="_blank" rel="noreferrer noopener">github.com/frenchtoastbig7-ux/unlist ↗</a></dd>
+    <dt>Catalog</dt><dd>{{ catalog_size }} brokers and people-search sites</dd>
+    <dt>Data folder</dt><dd class="mono pii">{{ data_dir }}</dd>
+    <dt>Runtime</dt><dd class="mono">Python {{ python }} · {{ system }}</dd>
+  </dl>
+</section>
+<section class="card panel about">
+  <h2>{{ icon('lock') }}What leaves this computer</h2>
+  <ul class="plain">
+    <li><b>Nothing goes to {{ product_line }} or {{ publisher }}.</b> No account, no telemetry, no update check.</li>
+    <li><b>A scan</b> sends the identifier being checked to the service or site being searched, and nowhere else.</li>
+    <li><b>A removal request</b> goes from your mailbox to the broker it is addressed to, only after you approve it.</li>
+    <li><b>Passwords and leaked values</b> from breaches are never stored.</li>
+  </ul>
+  <p class="small"><a href="/about/privacy">Read the full privacy note</a></p>
+</section>
+</div>
+
+<h2>Documents</h2>
+<div class="doclist">
+{% for key, title in docs %}<a class="card" href="/about/{{ key }}">{{ icon('audit' if key in ('security', 'privacy') else 'jobs') }}<span>{{ title }}</span></a>{% endfor %}
+</div>
+
+<h2>Use it from Claude</h2>
+<details class="card panel">
+  <summary>{{ icon('requests') }}Connect unlist to the Claude desktop app <span class="muted">optional</span></summary>
+  <p>The dashboard does everything on its own. The connector lets you ask Claude to run scans, review what was found and draft requests in conversation. What the tools return then becomes part of that conversation with Anthropic; see the <a href="/about/privacy">privacy note</a>.</p>
+  {% if connector_problem %}<p class="msg"><span>{{ connector_problem }}</span></p>{% else %}
+  <p>In Claude: Settings, Developer, Edit Config. Add this entry to <code>claude_desktop_config.json</code>, then restart Claude.</p>
+  <pre class="pii">{{ connector }}</pre>{% endif %}
+</details>
+
+<h2>Help</h2>
+<p>Questions and problems: <a href="https://github.com/frenchtoastbig7-ux/unlist/issues" target="_blank" rel="noreferrer noopener">open an issue ↗</a>. Never put personal data in a public issue. Security problems are reported privately; see <a href="/about/security">Security</a>.</p>
+<p class="muted small">unlist is not a law firm and does not give legal advice. Whether a company removes your data is that company's obligation; the app sends your request, tracks the deadline and checks the result.</p>
+{% endblock %}

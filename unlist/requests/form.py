@@ -9,11 +9,10 @@ import json
 import os
 import sqlite3
 import subprocess
-import sys
 import time
 from urllib.parse import urlsplit
 
-from unlist import paths
+from unlist import paths, runtime
 from unlist.catalog import Broker, load_catalog
 from unlist.core.audit import AuditLog
 from unlist.core.timeutil import now_iso
@@ -103,7 +102,7 @@ def launch_form_assist(request_id: int) -> int:
     env = dict(os.environ)
     env.setdefault("UNLIST_DATA_DIR", str(paths.data_dir()))
     proc = subprocess.Popen(
-        [sys.executable, "-m", "unlist.cli", "form-assist", str(request_id)],
+        runtime.self_command("form-assist", str(request_id)),
         stdout=log,
         stderr=subprocess.STDOUT,
         stdin=subprocess.DEVNULL,

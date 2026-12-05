@@ -2,7 +2,7 @@
 {% block body %}
 <div class="eyebrow">Exposure · {{ sid }}</div>
 <h1>Web mentions</h1>
-{% if not configured %}<p class="msg">No BRAVE_API_KEY in .env. The Brave Search API gives about 1,000 free queries a month (a card is required to sign up).</p>{% endif %}
+{% if not configured %}<p class="msg"><span>No Brave Search key yet. Brave's API gives about 1,000 free queries a month (a card is required to sign up). Add the key in <a href="/settings#mentions">Settings</a>.</span></p>{% endif %}
 <form method="post" action="/subjects/{{ sid }}/mentions"><button>Search the web for this subject</button></form>
 <p class="lede">Searches the name with city, phone numbers and emails. Brave's terms forbid keeping search results, so nothing here is stored: tick the pages that are about this person and record them. A page on a known broker's site becomes a confirmed listing.</p>
 {% if result %}
